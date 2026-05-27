@@ -1,0 +1,302 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>MBTI 16型人格专业测试</title>
+    <style>
+        :root {
+            --primary-color: #6366f1;
+            --primary-light: #eef2ff;
+            --text-main: #1f2937;
+            --text-muted: #4b5563;
+            --bg-color: #f3f4f6;
+            --card-bg: #ffffff;
+        }
+
+        * {
+            box-sizing: border-box;
+            margin: 0;
+            padding: 0;
+            font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, "Helvetica Neue", Arial, sans-serif;
+        }
+
+        body {
+            background-color: var(--bg-color);
+            color: var(--text-main);
+            line-height: 1.6;
+            padding: 20px 10px;
+            min-height: 100vh;
+            display: flex;
+            justify-content: center;
+            align-items: center;
+        }
+
+        .container {
+            width: 100%;
+            max-width: 600px;
+            background: var(--card-bg);
+            border-radius: 16px;
+            box-shadow: 0 10px 25px rgba(0, 0, 0, 0.05);
+            padding: 30px 20px;
+            transition: all 0.3s ease;
+        }
+
+        /* 移动端适配与优化 */
+        @media (max-width: 480px) {
+            body { padding: 10px 5px; }
+            .container { padding: 20px 15px; border-radius: 12px; }
+            h1 { font-size: 1.5rem !important; }
+            .btn { padding: 14px 16px !important; font-size: 1rem !important; }
+        }
+
+        .hidden { display: none !important; }
+
+        /* 欢迎界面 */
+        .welcome-screen { text-align: center; }
+        h1 { font-size: 1.8rem; margin-bottom: 15px; color: var(--primary-color); }
+        .desc { color: var(--text-muted); margin-bottom: 30px; font-size: 0.95rem; }
+
+        /* 进度条 */
+        .progress-container {
+            width: 100%;
+            background: #e5e7eb;
+            height: 8px;
+            border-radius: 4px;
+            margin-bottom: 25px;
+            overflow: hidden;
+        }
+        .progress-bar {
+            height: 100%;
+            background: var(--primary-color);
+            width: 0%;
+            transition: width 0.3s ease;
+        }
+
+        /* 题目样式 */
+        .question-title {
+            font-size: 1.15rem;
+            font-weight: 600;
+            margin-bottom: 25px;
+            min-height: 50px;
+        }
+
+        /* 选项按钮 */
+        .options-group {
+            display: flex;
+            flex-direction: column;
+            gap: 12px;
+        }
+        .btn {
+            background: var(--card-bg);
+            border: 2px solid #e5e7eb;
+            padding: 16px 20px;
+            border-radius: 10px;
+            cursor: pointer;
+            font-size: 1.05rem;
+            text-align: left;
+            transition: all 0.2s ease;
+            color: var(--text-main);
+            outline: none;
+            -webkit-tap-highlight-color: transparent;
+        }
+        .btn:active { transform: scale(0.98); }
+        @media (min-width: 768px) {
+            .btn:hover {
+                border-color: var(--primary-color);
+                background: var(--primary-light);
+                color: var(--primary-color);
+            }
+        }
+
+        /* 结果界面 */
+        .result-screen { text-align: center; }
+        .result-code {
+            font-size: 3rem;
+            font-weight: 800;
+            color: var(--primary-color);
+            letter-spacing: 2px;
+            margin: 15px 0 5px 0;
+        }
+        .result-name { font-size: 1.4rem; font-weight: 600; margin-bottom: 20px; color: #374151;}
+        .result-desc {
+            text-align: left;
+            background: var(--primary-light);
+            padding: 20px;
+            border-radius: 12px;
+            font-size: 0.95rem;
+            color: #4338ca;
+            margin-bottom: 25px;
+            line-height: 1.7;
+        }
+        .restart-btn {
+            background: var(--primary-color);
+            color: white;
+            border: none;
+            text-align: center;
+            width: 100%;
+            font-weight: 600;
+        }
+        .restart-btn:hover { background: #4f46e5; color: white; }
+    </style>
+</head>
+<body>
+
+    <div class="container">
+        <div id="welcome-screen" class="welcome-screen">
+            <h1>MBTI 16型人格测试</h1>
+            <p class="desc">本测试包含 28 道精选题，预计用时 3-5 分钟。请根据内心的第一真实反应回答，没有对错之分。</p>
+            <button class="btn restart-btn" onclick="startTest()">开始测试</button>
+        </div>
+
+        <div id="quiz-screen" class="hidden">
+            <div class="progress-container">
+                <div id="progress-bar" class="progress-bar"></div>
+            </div>
+            <div id="question-text" class="question-title">正在加载题目...</div>
+            <div class="options-group">
+                <button class="btn" id="opt-A" onclick="selectOption('A')">选项 A</button>
+                <button class="btn" id="opt-B" onclick="selectOption('B')">选项 B</button>
+            </div>
+        </div>
+
+        <div id="result-screen" class="hidden result-screen">
+            <h2>您的人格类型是</h2>
+            <div id="result-code" class="result-code">INTJ</div>
+            <div id="result-name" class="result-name">（建筑师 - 理性追求者）</div>
+            <div id="result-desc" class="result-desc">加载中...</div>
+            <button class="btn restart-btn" onclick="restartTest()">重新测试</button>
+        </div>
+    </div>
+
+    <script>
+        // 28道经典简易MBTI测试题（平衡4个维度：EI, SN, TF, JP）
+        const questions = [
+            // E vs I (外倾 vs 内倾)
+            { text: "在社交聚会上，你通常：", type: "EI", A: "充满活力，主动与很多人交谈", B: "容易疲惫，更倾向于和熟人待在角落" },
+            { text: "当你心情不好时，你更倾向于：", type: "EI", A: "找朋友倾诉，出去热闹一下", B: "一个人待着，安静地消化情绪" },
+            { text: "你更喜欢哪种工作环境？", type: "EI", A: "团队协作，需要频繁沟通的开放式环境", B: "独立工作，可以静心思考的安静空间" },
+            { text: "认识新朋友时，你通常：", type: "EI", A: "热情主动，很容易熟络起来", B: "比较被动，保持礼貌并等待对方开口" },
+            { text: "周末空闲时，你更希望：", type: "EI", A: "和朋友聚会、看电影或户外活动", B: "宅在家里看书、打游戏或休息" },
+            { text: "在会议或课堂上，你通常：", type: "EI", A: "积极发言，边说边完善想法", B: "多听少说，想清楚了再发言" },
+            { text: "高频率的社交活动会让你觉得：", type: "EI", A: "精神充沛，生活很充实", B: "精疲力竭，需要独自充电" },
+
+            // S vs N (感觉 vs 直觉)
+            { text: "你更容易被哪种人吸引？", type: "SN", A: "脚踏实地、注重现实与细节的人", B: "思想深邃、充满想象力与远见的人" },
+            { text: "学习新事物时，你更喜欢：", type: "SN", A: "了解具体的步骤和实际的应用方法", B: "理解整体的概念、理论和内在逻辑" },
+            { text: "描述一件事情时，你习惯：", type: "SN", A: "事无巨细地按照发生顺序还原事实", B: "简明扼要地抓重点，容易发散和比喻" },
+            { text: "你如何看待“常规和经验”？", type: "SN", A: "非常重要，按照行之有效的方法做最稳妥", B: "有些枯燥，总想尝试更新颖、不同的方式" },
+            { text: "看电影或小说时，你更关注：", type: "SN", A: "精彩的故事情节和真实的场景展现", B: "背后隐藏的寓意、反转和深刻哲理" },
+            { text: "你觉得自己是一个：", type: "SN", A: "活在当下，务实面对眼前的现实主义者", B: "展望未来，追求无限可能的理想主义者" },
+            { text: "处理问题时，你更依赖：", type: "SN", A: "过往累积的经验和明确的数据", B: "脑海中的直觉和对未来的预测" },
+
+            // T vs F (思考 vs 情感)
+            { text: "当朋友向你倾诉烦恼时，你第一反应是：", type: "TF", A: "帮他分析原因，提出客观的解决方案", B: "安抚他的情绪，给予同理心和情感支持" },
+            { text: "做决定时，你认为最重要的是：", type: "TF", A: "符合逻辑与公平，理性分析利弊", B: "符合内心的价值观，顾及他人的感受" },
+            { text: "在争论中，如果真理在你这边，你会：", type: "TF", A: "坚持据理力争，把事情辩论清楚", B: "考虑对方的面子和情绪，适可而止" },
+            { text: "别人对你穿衣风格的评价，你更在意：", type: "TF", A: "是否合理、得体或符合规范", B: "是否喜欢、是否表达了你的个性和情感" },
+            { text: "评价一个员工或同学时，你更看重：", type: "TF", A: "办事效率高，工作成果优秀", B: "善解人意，能和团队相处融洽" },
+            { text: "面对批评时，你通常：", type: "TF", A: "保持冷静，客观分析批评是否正确", B: "容易感到受伤，甚至会自我怀疑" },
+            { text: "你更希望别人形容你是一个：", type: "TF", A: "理智、冷静、聪慧的人", B: "善良、温柔、热心的人" },
+
+            // J vs P (判断 vs 知觉)
+            { text: "去外地旅游前，你通常会：", type: "JP", A: "制定详细的行程单，按计划执行", B: "只买好车票和酒店，随心所欲走走看看" },
+            { text: "面对一项截止日期在下周的任务，你会：", type: "JP", A: "制定计划表，每天稳步推进，提前完成", B: "先放一放，等到最后几天在压力下集中爆发" },
+            { text: "你的房间、书桌或电脑桌面通常：", type: "JP", A: "井井有条，各类物品/文件分类摆放", B: "有些凌乱，但我自己总能找到要用的东西" },
+            { text: "突然有朋友约你当晚出去聚餐，你会：", type: "JP", A: "如果打乱了原定安排，会觉得有点抗拒", B: "太棒了，计划赶不上变化，欣然前往" },
+            { text: "你更喜欢生活在一种：", type: "JP", A: "确定、有秩序、结果可控的状态中", B: "灵活、充满变数、有探索空间的状态中" },
+            { text: "完成一项工作时，你的目标是：", type: "JP", A: "尽早做完，好安心去做别的事情", B: "能拖就拖，并在最后一刻获取新的灵感" },
+            { text: "你做事的方式更接近：", type: "JP", A: "走一步看三步，喜欢凡事有准备", B: "走一步算一步，善于随机应变" }
+        ];
+
+        // 16人格详细解析字典
+        const mbtiResults = {
+            "INTJ": { name: "建筑师", desc: "想象力丰富却逻辑严密，野心勃勃但保持私密，充满好奇心但从不浪费精力。是完美的独立战略家。" },
+            "INTP": { name: "逻辑学家", desc: "狂热的理论家，展现出不可思议的创造力。他们喜欢寻找万物背后的逻辑链条，热衷于解决科学和哲学难题。" },
+            "ENTJ": { name: "指挥官", desc: "天生的领导者。他们将才华与信心结合起来，拥有强大的意志力，擅长把远见转化为可执行的宏伟计划。" },
+            "ENTP": { name: "辩论家", desc: "聪明、充满好奇心的思考者。他们无法抗拒智力上的挑战，热衷于打破常规，从全新的角度解构世界。" },
+            "INFJ": { name: "提倡者", desc: "极其稀有的人格。他们具有强烈的道德感和理想主义，但绝非空想家，而是能脚踏实地实现目标的完美主义者。" },
+            "INFP": { name: "调停者", desc: "诗意、善良、充满同理心的人。他们总是寻找事物和人身上的闪光点，坚定地守护内心的价值观与纯粹。" },
+            "ENFJ": { name: "主人公", desc: "极具魅力与激情的领导者。他们能轻易感染周围的人，真诚地关心他人，常常为了引导别人走向正轨而散发光热。" },
+            "ENFP": { name: "竞选者", desc: "真正自由的灵魂。他们充满热情、富有活力和独立精神，总能从单调的生活中发现令人激动的潜在可能。" },
+            "ISTJ": { name: "物流师", desc: "极其务实、注重事实。他们的可靠性不容置疑，尊重规则和传统，是撑起家庭、团队与社会基石的守护者。" },
+            "ISFJ": { name: "守卫者", desc: "非常照顾他人感受的保护者。他们安静、内敛，但却有着深厚的责任感，对待工作和家庭极其专注且充满爱心。" },
+            "ESTJ": { name: "总经理", desc: "优秀的事物与人员管理者。他们诚实、坦率、极具条理，拥有出色的组织能力，擅长建立秩序并推进行动。" },
+            "ESFJ": { name: "执政官", desc: "极具社会责任感、热爱社交的人。他们总是非常受人欢迎，热心肠，关注生活细节，时刻准备为他人提供实际帮助。" },
+            "ISTP": { name: "鉴赏家", desc: "大胆而实际的实验家。他们擅长使用各种工具，通过不断亲身尝试、拆解和组装来探索这个世界，冷静而充满好奇。" },
+            "ISFP": { name: "探险家", desc: "灵活、迷人的艺术家。他们乐于打破传统的束缚，积极拥抱新体验。活在当下，用独特的美学视角感知生活。" },
+            "ESTP": { name: "企业家", desc: "聪明、精力充沛且极具洞察力的行动派。他们不惧风险，享受走在刀尖上的快感，擅长在动态的变化中把握转瞬即逝的机遇。" },
+            "ESFP": { name: "表演者", desc: "随性、充满活力的娱乐者。他们身边永远不会缺少快乐。热爱生活，极具感染力，把世界当成属于自己的巨大舞台。" }
+        };
+
+        let currentQuestionIndex = 0;
+        // 记录得分：当选 A 时，对应的维度得分 +1
+        let scores = { EI: 0, SN: 0, TF: 0, JP: 0 };
+
+        // 开始测试
+        function startTest() {
+            document.getElementById("welcome-screen").classList.add("hidden");
+            document.getElementById("quiz-screen").classList.remove("hidden");
+            currentQuestionIndex = 0;
+            scores = { EI: 0, SN: 0, TF: 0, JP: 0 };
+            showQuestion();
+        }
+
+        // 显示当前题目
+        function showQuestion() {
+            if (currentQuestionIndex < questions.length) {
+                // 更新进度条
+                const progress = (currentQuestionIndex / questions.length) * 100;
+                document.getElementById("progress-bar").style.width = `${progress}%`;
+
+                // 载入题目和选项内容
+                const q = questions[currentQuestionIndex];
+                document.getElementById("question-text").innerText = `${currentQuestionIndex + 1}. ${q.text}`;
+                document.getElementById("opt-A").innerText = q.A;
+                document.getElementById("opt-B").innerText = q.B;
+            } else {
+                // 答题结束
+                showResult();
+            }
+        }
+
+        // 选择答案
+        function selectOption(choice) {
+            const q = questions[currentQuestionIndex];
+            // 选 A 则该维度权重加 1
+            if (choice === 'A') {
+                scores[q.type]++;
+            }
+            currentQuestionIndex++;
+            showQuestion();
+        }
+
+        // 计算并展示结果
+        function showResult() {
+            document.getElementById("quiz-screen").classList.add("hidden");
+            document.getElementById("result-screen").classList.remove("hidden");
+
+            // 计算 MBTI 4位代码
+            // 每种属性有 7 道题。大于等于 4 题选 A（即倾向于 A 属性），否则为 B 属性
+            let mbti = "";
+            mbti += (scores.EI >= 4) ? "E" : "I";
+            mbti += (scores.SN >= 4) ? "S" : "N";
+            mbti += (scores.TF >= 4) ? "T" : "F";
+            mbti += (scores.JP >= 4) ? "J" : "P";
+
+            const resultData = mbtiResults[mbti];
+
+            // 渲染到界面
+            document.getElementById("result-code").innerText = mbti;
+            document.getElementById("result-name").innerText = `（${resultData.name}）`;
+            document.getElementById("result-desc").innerText = resultData.desc;
+        }
+
+        // 重新测试
+        function restartTest() {
+            document.getElementById("result-screen").classList.add("hidden");
+            document.getElementById("welcome-screen").classList.remove("hidden");
+        }
+    </script>
+</body>
+</html>
